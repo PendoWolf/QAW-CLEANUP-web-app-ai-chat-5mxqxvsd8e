@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
+import { ApiError } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 
 /** Signs a user in with their email and password against the Tripwise API. */
@@ -24,8 +25,13 @@ export function SignInPage() {
     try {
       await signIn(email.trim(), password);
       navigate(from, { replace: true });
-    } catch {
+    } catch (e) {
       setError("That email and password don't match an account.");
+      // Tracks a failed sign-in attempt. It never includes the email or password.
+      window.pendo?.track("sign_in_failed", {
+        errorStatus: e instanceof ApiError ? e.status : 0,
+        redirectTarget: from,
+      });
     } finally {
       setSigningIn(false);
     }

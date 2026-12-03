@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { daysUntilStart, tripLengthDays } from "../analytics/pendo";
 import { tripsApi, type Trip } from "../api/trips";
 import { TripList } from "../components/TripList";
 
@@ -20,6 +21,14 @@ export function TripsPage() {
       setError(null);
       await tripsApi.remove(trip.id);
       setTrips((current) => current.filter((t) => t.id !== trip.id));
+      // Tracks that the API removed the trip and it left the list.
+      window.pendo?.track("trip_removed", {
+        tripId: trip.id,
+        travelers: trip.travelers,
+        tripLengthDays: tripLengthDays(trip),
+        daysUntilStart: daysUntilStart(trip),
+        remainingTripCount: trips.filter((t) => t.id !== trip.id).length,
+      });
     } catch (e) {
       setError((e as Error).message);
     }

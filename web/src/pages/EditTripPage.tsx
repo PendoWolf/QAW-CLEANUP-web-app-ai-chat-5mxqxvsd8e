@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { tripLengthDays } from "../analytics/pendo";
 import { tripsApi, type NewTrip, type Trip } from "../api/trips";
 import { TripForm } from "../components/TripForm";
 
@@ -21,6 +22,18 @@ export function EditTripPage() {
     try {
       setError(null);
       await tripsApi.update(tripId, changes);
+      // Tracks that the save succeeded and which fields changed from the loaded trip.
+      const changedFields = trip
+        ? (Object.keys(changes) as (keyof NewTrip)[]).filter((field) => changes[field] !== trip[field])
+        : [];
+      window.pendo?.track("trip_updated", {
+        tripId,
+        changedFields,
+        travelers: changes.travelers,
+        tripLengthDays: tripLengthDays(changes),
+        destinationChanged: changedFields.includes("destination"),
+        datesChanged: changedFields.includes("startDate") || changedFields.includes("endDate"),
+      });
       navigate("/trips");
     } catch (e) {
       setError((e as Error).message);

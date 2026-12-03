@@ -18,8 +18,17 @@ export function AccountPage() {
     event.preventDefault();
     setSaving(true);
     setMessage(null);
+    // Changed-field flags for the profile_updated Track Event. The name and email values aren't sent.
+    const nameChanged = name.trim() !== user.name;
+    const emailChanged = email.trim() !== user.email;
     try {
       updateUser(await usersApi.update(user.id, { name: name.trim(), email: email.trim() }));
+      window.pendo?.track("profile_updated", {
+        nameChanged,
+        emailChanged,
+        userRole: user.role,
+        accountPlan: account.plan,
+      });
       setMessage("Profile saved.");
     } catch (e) {
       setMessage((e as Error).message);
